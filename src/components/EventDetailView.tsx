@@ -28,7 +28,11 @@ import { CategoryTile } from "./CategoryIcon";
 import AddExpenseSheet from "./AddExpenseSheet";
 import ImageViewer from "./ImageViewer";
 
-type Notice = { type: "ok" | "error"; text: string };
+type Notice = {
+  type: "ok" | "error";
+  text: string;
+  undo?: ExpenseDTO;
+};
 
 export default function EventDetailView({ event }: { event: EventDetail }) {
   const router = useRouter();
@@ -67,6 +71,14 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
     0,
   );
 
+  const dayTotals = new Map<number, number>();
+  for (const expense of event.expenses) {
+    dayTotals.set(
+      expense.dayNumber,
+      (dayTotals.get(expense.dayNumber) ?? 0) + expense.amount,
+    );
+  }
+
   async function toggleStatus() {
     if (statusSaving) return;
     const nextStatus = event.status === "ACTIVE" ? "COMPLETED" : "ACTIVE";
@@ -104,6 +116,7 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
 
   async function deleteExpense(id: string) {
     if (deletingId) return;
+    const expense = event.expenses.find((item) => item.id === id);
     setDeletingId(id);
     try {
       const response = await fetch(`/api/expenses/${id}`, { method: "DELETE" });
@@ -112,7 +125,11 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
         throw new Error(data?.error ?? "No se pudo eliminar el gasto.");
       }
       setConfirmId(null);
-      setNotice({ type: "ok", text: "Gasto eliminado." });
+      setNotice({
+        type: "ok",
+        text: "Gasto eliminado.",
+        undo: expense ?? undefined,
+      });
       router.refresh();
     } catch (err) {
       setNotice({
@@ -122,6 +139,39 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
       });
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function undoDelete() {
+    if (!notice?.undo) return;
+    const expense = notice.undo;
+    setNotice(null);
+    try {
+      const response = await fetch("/api/expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId: event.id,
+          category: expense.category,
+          subCategory: expense.subCategory,
+          amount: expense.amount,
+          dayNumber: expense.dayNumber,
+          aiDescription: expense.aiDescription,
+          imageUrl: expense.imageUrl,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error ?? "No se pudo restaurar el gasto.");
+      }
+      setNotice({ type: "ok", text: "Gasto restaurado." });
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "No se pudo restaurar el gasto.",
+      });
     }
   }
 
@@ -357,13 +407,16 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
                       type="button"
                       onClick={() => setDayFilter(day)}
                       aria-pressed={dayFilter === day}
-                      className={`min-h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold transition active:scale-[0.97] ${
+                      className={`flex min-h-11 shrink-0 flex-col items-center rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition active:scale-[0.97] ${
                         dayFilter === day
                           ? "border-brand bg-brand/15 text-ink ring-1 ring-brand/40"
                           : "border-line bg-surface-2 text-muted hover:text-ink"
                       }`}
                     >
-                      Día {day}
+                      <span>Día {day}</span>
+                      <span className="text-[10px] font-normal tabular-nums opacity-80">
+                        {formatCLP(dayTotals.get(day) ?? 0)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -453,13 +506,22 @@ export default function EventDetailView({ event }: { event: EventDetail }) {
       {notice ? (
         <div
           role="status"
-          className={`fixed bottom-24 left-1/2 z-[45] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-xl backdrop-blur animate-pop-in md:bottom-8 ${
+          className={`fixed bottom-24 left-1/2 z-[45] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-xl backdrop-blur animate-pop-in md:bottom-8 ${
             notice.type === "ok"
               ? "border-money/30 bg-[#0c2a22]/95 text-money"
               : "border-rose-500/30 bg-[#2a0f16]/95 text-rose-200"
           }`}
         >
-          {notice.text}
+          <span>{notice.text}</span>
+          {notice.undo ? (
+            <button
+              type="button"
+              onClick={undoDelete}
+              className="min-h-8 rounded-lg border border-money/40 px-2.5 text-xs font-bold text-money transition hover:bg-money/15 active:scale-95"
+            >
+              Deshacer
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -548,7 +610,7 @@ function ExpenseRow({
                 type="button"
                 onClick={onView}
                 aria-label="Ver boleta"
-                className="group relative size-14 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2"
+                className="group relative size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2 md:size-20"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

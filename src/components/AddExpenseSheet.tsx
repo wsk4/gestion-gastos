@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Camera,
   CheckCircle2,
+  ImagePlus,
   Loader2,
   Sparkles,
   X,
@@ -352,7 +353,7 @@ export default function AddExpenseSheet({
                 </div>
                 <div className="absolute right-2 top-2 flex gap-1.5">
                   <label
-                    aria-label="Cambiar foto"
+                    aria-label="Sacar otra foto"
                     className="grid size-10 cursor-pointer place-items-center rounded-full bg-black/70 text-white backdrop-blur transition hover:bg-black/90 active:scale-95"
                   >
                     <Camera className="size-4" />
@@ -365,6 +366,23 @@ export default function AddExpenseSheet({
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) processFile(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <label
+                    aria-label="Elegir foto de la galería"
+                    className="grid size-10 cursor-pointer place-items-center rounded-full bg-black/70 text-white backdrop-blur transition hover:bg-black/90 active:scale-95"
+                  >
+                    <ImagePlus className="size-4" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) processFile(file);
+                        e.target.value = "";
                       }}
                     />
                   </label>
@@ -398,32 +416,52 @@ export default function AddExpenseSheet({
                   : "border-line bg-surface-2/40 hover:border-brand/50 hover:bg-surface-2"
               }`}
             >
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
                 <span className="grid size-12 place-items-center rounded-2xl bg-brand/15 text-brand">
                   <Camera className="size-6" />
                 </span>
-                <span className="text-sm font-semibold">
-                  Sacar foto / Subir boleta
-                </span>
-                <span className="text-xs text-muted">
-                  La IA lee el total y sugiere la categoría
-                </span>
-                <span className="hidden text-[11px] text-muted/80 md:block">
-                  También puedes arrastrar una imagen aquí
-                </span>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) processFile(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+                <div>
+                  <p className="text-sm font-semibold">Foto de la boleta</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    La IA lee el total y sugiere la categoría
+                  </p>
+                  <p className="mt-1 hidden text-[11px] text-muted/80 md:block">
+                    También puedes arrastrar una imagen aquí
+                  </p>
+                </div>
+                <div className="flex w-full max-w-xs flex-col gap-2 sm:flex-row sm:justify-center">
+                  <label className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 text-sm font-semibold text-ink transition hover:bg-brand/20 active:scale-[0.98]">
+                    <Camera className="size-4 text-brand" />
+                    Sacar foto
+                    <input
+                      ref={inputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) processFile(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <label className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-surface-2 active:scale-[0.98]">
+                    <ImagePlus className="size-4 text-brand" />
+                    Elegir de galería
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) processFile(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
           )}
 

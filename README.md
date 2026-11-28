@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gastos Eventos
 
-## Getting Started
+PWA para registro rápido de gastos operativos de producción de eventos. Mobile-first (una mano, bottom sheets) y optimizada para tablet/desktop (grillas, modales).
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4
+- PostgreSQL 16 (Docker) + Prisma 6.19.3
+- `@google/genai` con Gemini (`gemini-3.8-flash`) para analizar boletas
+- `lucide-react`, almacenamiento local en `public/uploads/` (abstraído en `src/lib/storage.ts`)
+
+## Configuración inicial
+
+1. Copiar `.env.example` a `.env` y completar `GEMINI_API_KEY` (opcional).
+2. Levantar la base de datos:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Aplicar migraciones:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx prisma migrate dev --name init
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Ejecución
 
-## Learn More
+```bash
+# Desarrollo (accesible desde celular en la misma red)
+npm run dev -- -H 0.0.0.0
 
-To learn more about Next.js, take a look at the following resources:
+# Producción
+npm run build
+npm run start -- -H 0.0.0.0
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Luego abrir `http://localhost:3000` o `http://IP-de-la-máquina:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Variables de entorno
 
-## Deploy on Vercel
+| Variable | Descripción |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión PostgreSQL (obligatoria) |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credenciales del contenedor |
+| `GEMINI_API_KEY` | Clave de Google AI Studio. Sin ella la app funciona, pero la IA no analiza fotos. **Nunca subir al repositorio** (`.env` está en `.gitignore`). |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Funcionalidades
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Eventos de 1 o varios días, con totales y exportación CSV (compatible con Excel chileno).
+- Gastos con foto, categoría visual, subcategoría obligatoria para combustible, día y monto CLP.
+- Análisis de boletas con Gemini: describe, sugiere categoría y detecta el monto.
+- Filtro por día con subtotales, desglose por categoría, eliminación con "Deshacer".
+- PWA instalable con service worker y página offline.

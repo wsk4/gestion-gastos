@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -25,10 +25,13 @@ export default function NewEventSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    // Estado inicial gestionado por el padre al reabrir la hoja
-  }, [open]);
+  function resetForm() {
+    setName("");
+    setIsMultiDay(false);
+    setDays(2);
+    setError(null);
+    setSaving(false);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +62,7 @@ export default function NewEventSheet({
         throw new Error(data?.error ?? "No se pudo crear el evento.");
       }
 
+      resetForm();
       onClose();
       router.push(`/events/${data.id}`);
       router.refresh();
@@ -73,7 +77,10 @@ export default function NewEventSheet({
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        resetForm();
+        onClose();
+      }}
       title="Nuevo evento"
       subtitle="Solo necesitas el nombre y la duración."
       footer={

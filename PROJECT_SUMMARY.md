@@ -27,7 +27,7 @@ El servidor escucha en `0.0.0.0:3000`, accesible tanto en `localhost` como en la
 - **Tailwind CSS v4** con configuración Turbopack (`@tailwindcss/turbopack`)
 - **Prisma ORM** versión 6.19.3 (cliente y CLI pinados, no actualizar a 7/8 sin migración)
 - **PostgreSQL 16-alpine** via Docker
-- **@google/genai** para análisis de recibos con Gemini 2.5 Flash
+- **@google/genai** para análisis de recibos con Gemini 3.8 Flash
 - **lucide-react** para iconos
 
 ### Base de Datos (Prisma Schema)

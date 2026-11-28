@@ -4,7 +4,7 @@ import { CATEGORY_KEYS, isCategoryKey } from "@/lib/categories";
 
 export const dynamic = "force-dynamic";
 
-const MODEL = "gemini-1.5-pro";
+const MODELS = ["gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
@@ -61,10 +61,12 @@ export async function POST(request: NextRequest) {
     }
 
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { apiVersion: "v1beta", timeout: 30_000 },
+    });
 
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const payload = {
       contents: [
         {
           inlineData: {
@@ -108,9 +110,19 @@ export async function POST(request: NextRequest) {
           ],
         },
       },
-    });
+    };
 
-    const text = response.text?.trim();
+    let text: string | undefined;
+    for (const model of MODELS) {
+      try {
+        const response = await ai.models.generateContent({ model, ...payload });
+        text = response.text?.trim();
+        if (text) break;
+      } catch (error) {
+        console.error(`Modelo ${model} no disponible:`, error);
+      }
+    }
+
     if (!text) {
       return NextResponse.json(
         { error: "La IA no entregó una respuesta. Intenta con otra foto." },
